@@ -1,10 +1,11 @@
-
-name: Build RoomSurround APK
+name: Build RoomSurround 0.2 APK
 
 on:
   workflow_dispatch:
   push:
-    branches: [main, master]
+    paths:
+      - 'RoomSurround-0.2-source.zip'
+      - '.github/workflows/build.yml'
 
 permissions:
   contents: read
@@ -12,31 +13,33 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Install Java
+      - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Install Gradle
+      - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
 
-      - name: Extract project
-        run: unzip -q RoomSurround-source.zip
+      - name: Extract uploaded source ZIP
+        run: |
+          mkdir -p uploaded-source
+          unzip -q RoomSurround-0.2-source.zip -d uploaded-source
+          test -f uploaded-source/RoomSurround-0.2/settings.gradle.kts
 
-      - name: Compile APK
-        working-directory: RoomSurround
-        run: gradle assembleDebug
+      - name: Build debug APK
+        run: gradle --no-daemon -p uploaded-source/RoomSurround-0.2 assembleDebug
 
-      - name: Save APK
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: RoomSurround-APK
-          path: RoomSurround/app/build/outputs/apk/debug/app-debug.apk
+          name: RoomSurround-0.2-debug
+          path: uploaded-source/RoomSurround-0.2/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
